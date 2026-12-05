@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
-# Build the kernel at the version actually present in this source tree.
+# Build the patched kernel after the included 4.14.357 LTS backport series is applied.
 read -r VERSION PATCHLEVEL SUBLEVEL < <(awk -F' = ' '
   /^VERSION =/ {v=$2}
   /^PATCHLEVEL =/ {p=$2}
@@ -12,8 +12,8 @@ read -r VERSION PATCHLEVEL SUBLEVEL < <(awk -F' = ' '
   END {print v, p, s}
 ' Makefile)
 KERNEL_VERSION="${VERSION}.${PATCHLEVEL}.${SUBLEVEL}"
-if [[ "$KERNEL_VERSION" != "4.14.186" ]]; then
-  echo "ERROR: expected source version 4.14.186, found $KERNEL_VERSION." >&2
+if [[ "$KERNEL_VERSION" != "4.14.357" ]]; then
+  echo "ERROR: expected source version 4.14.357, found $KERNEL_VERSION." >&2
   exit 20
 fi
 echo "Building actual kernel source version: $KERNEL_VERSION"
