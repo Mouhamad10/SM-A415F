@@ -44,7 +44,9 @@ echo "Clang external assembler prefix: $TOOLCHAIN_DIR"
 
 make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= a41_defconfig
 scripts/config --file out/.config --disable CC_STACKPROTECTOR_STRONG
+scripts/config --file out/.config --enable BATTERY_SAMSUNG
 make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= olddefconfig
+grep -qx 'CONFIG_BATTERY_SAMSUNG=y' out/.config || { echo "CONFIG_BATTERY_SAMSUNG must be enabled for A41 S2MU106 vendor properties" >&2; exit 24; }
 
 # Restore vendor headers removed by the imported LTS patch series.
 BASE_COMMIT="$(git rev-parse HEAD~8)"
