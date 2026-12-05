@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: a41-ebpf-kernel-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-kernel-image:
