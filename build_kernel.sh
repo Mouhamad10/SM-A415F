@@ -58,6 +58,22 @@ for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h; do
   test -s "$header"
 done
 
+# The A41 built-in S2MU106 powermeter uses this enum sentinel in range cases.
+# Keep all existing enum values unchanged and expose the one-past-last marker.
+python3 - <<'PY'
+from pathlib import Path
+p = Path("include/linux/mfd/slsi/s2mu106/s2mu106.h")
+s = p.read_text()
+guarded = "#if IS_MODULE(CONFIG_MFD_S2MU106) || defined(CONFIG_BATTERY_GKI)\\n\\tPOWER_SUPPLY_LSI_PROP_MAX,\\n#endif"
+plain = "\\tPOWER_SUPPLY_LSI_PROP_MAX,"
+if guarded in s:
+    s = s.replace(guarded, plain, 1)
+elif plain not in s:
+    raise SystemExit("S2MU106 LSI property sentinel not found")
+p.write_text(s)
+print("S2MU106 LSI property sentinel is available for built-in A41 config")
+PY
+
 # Reconcile ALSA with the vmalloc API after the imported LTS series.
 # PAGE_KERNEL is the default protection in the two-argument 4.14.357 API.
 python3 - <<'PY'
