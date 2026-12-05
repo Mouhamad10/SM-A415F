@@ -79,10 +79,10 @@ for name in ("include/linux/mfd/slsi/s2mu106/s2mu106.h",
     src = p.read_text()
     if "enum power_supply_lsi_property" not in src or guard in src:
         continue
-    pattern = r"enum\\s+power_supply_lsi_property\\s*\\{.*?\\n\\};"
+    pattern = r"enum\s+power_supply_lsi_property\s*\\{.*?\n\\};"
     def wrap(m):
-        return ("#ifndef " + guard + "\\n#define " + guard + "\\n" +
-                m.group(0) + "\\n#endif /* " + guard + " */")
+        return ("#ifndef " + guard + "\n#define " + guard + "\n" +
+                m.group(0) + "\n#endif /* " + guard + " */")
     src, count = re.subn(pattern, wrap, src, count=1, flags=re.S)
     if count != 1:
         raise SystemExit(f"could not guard LSI enum in {name}")
