@@ -33,7 +33,7 @@ jobs:
           test -s arch/arm64/configs/a41_defconfig
           test -s build_kernel.sh
           clang-14 --version
-          aarch64-linux-gnu-gcc --version
+          (command -v aarch64-linux-gnu-gcc || command -v aarch64-linux-gnu-gcc-13) --version
 
       - name: Compile A41 kernel
         run: |
