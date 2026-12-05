@@ -138,32 +138,41 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          def replace(path, old, new, expected):
+          import re
+
+          def sub(path, pattern, replacement, expected=1, flags=0):
               p = Path(path)
               s = p.read_text()
-              n = s.count(old)
+              s2, n = re.subn(pattern, replacement, s, count=0, flags=flags)
               if n != expected:
-                  raise SystemExit(f"{path}: expected {expected} matches, found {n}: {old!r}")
-              p.write_text(s.replace(old, new))
-          # cgroup's numeric ID is exposed through the stable helper, not struct internals.
-          replace("drivers/misc/mediatek/blocktag/blocktag.c", "return grp->id;", "return cgroup_id(grp);", 1)
-          # pcpu_lstats is already declared by netdevice.h in this merged tree.
-          replace("drivers/net/loopback.c", "struct pcpu_lstats {\\n\\tu64\\t\\t\\tpackets;\\n\\tu64\\t\\t\\tbytes;\\n\\tstruct u64_stats_sync\\tsyncp;\\n};\\n\\n", "", 1)
-          # Use the kernfs public wrapper; it supplies version-specific lock/ownership arguments.
-          replace("drivers/misc/mediatek/base/power/spm/common/mtk_idle_fs/mtk_lp_kernfs.c", "kn = __kernfs_create_file(parent, name,\\n\\t\\t\\t\\tmode & 0755,\\n\\t\\t\\t\\t4096, ops,\\n\\t\\t\\t\\t(void *)attr, NULL, NULL);", "kn = kernfs_create_file(parent, name, mode & 0755,\\n\\t\\t\\t\\t4096, ops, (void *)attr);", 1)
-          # Newer perf API requires the optional enabled/running outputs.
+                  raise SystemExit(f"{path}: expected {expected} substitutions, got {n}")
+              p.write_text(s2)
+
+          # Use the cgroup API rather than accessing struct cgroup internals.
+          sub("drivers/misc/mediatek/blocktag/blocktag.c",
+              r"return\\s+grp->id\\s*;", "return cgroup_id(grp);")
+
+          # netdevice.h owns pcpu_lstats in this merged tree; remove the duplicate.
+          sub("drivers/net/loopback.c",
+              r"struct pcpu_lstats\\s*\\{.*?\\};\\s*(?=/\\*)", "",
+              flags=re.S)
+
+          # Public kernfs wrapper avoids passing the internal lockdep key.
+          sub("drivers/misc/mediatek/base/power/spm/common/mtk_idle_fs/mtk_lp_kernfs.c",
+              r"kn\\s*=\\s*__kernfs_create_file\\(parent,\\s*name,\\s*"
+              r"mode\\s*&\\s*0755,\\s*4096,\\s*ops,\\s*"
+              r"\\(void\\s*\\*\\)attr,\\s*NULL,\\s*NULL\\s*\\);",
+              "kn = kernfs_create_file(parent, name, mode & 0755, "
+              "4096, ops, (void *)attr);", flags=re.S)
+
+          # The merged perf API accepts value, enabled and running pointers.
           p = Path("drivers/misc/mediatek/base/power/ppm_v3/src/mtk_ppm_cpi.c")
           s = p.read_text()
-          old = "perf_event_read_local(event, &new);"
-          n = s.count(old)
-          if n != 4:
-              raise SystemExit(f"mtk_ppm_cpi.c: expected 4 direct reads, found {n}")
-          s = s.replace(old, "perf_event_read_local(event, &new, NULL, NULL);")
-          old = "perf_event_read_local(i_event,\\n\\t\\t\\t\\t\\t      &per_cpu(inst_count, cpu));"
-          if s.count(old) != 1:
-              raise SystemExit("mtk_ppm_cpi.c: expected 1 instruction-counter read")
-          s = s.replace(old, "perf_event_read_local(i_event,\\n\\t\\t\\t\\t\\t      &per_cpu(inst_count, cpu), NULL, NULL);")
-          p.write_text(s)
+          s2, n = re.subn(r"perf_event_read_local\\((event|i_event),\\s*(&(?:per_cpu\\([^;]+?\\)|new))\\s*\\)",
+                          r"perf_event_read_local(\\1, \\2, NULL, NULL)", s)
+          if n != 5:
+              raise SystemExit(f"mtk_ppm_cpi.c: expected 5 perf reads, got {n}")
+          p.write_text(s2)
           PY
           git diff --check
 
