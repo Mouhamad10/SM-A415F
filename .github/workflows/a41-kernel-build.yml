@@ -1,0 +1,67 @@
+name: A41 eBPF 4.14.357 kernel build
+
+on:
+  push:
+    branches:
+      - a41-ebpf-414357-build
+    paths:
+      - 'build_kernel.sh'
+      - 'arch/**'
+      - 'drivers/**'
+      - 'fs/**'
+      - 'include/**'
+      - 'kernel/**'
+      - 'lib/**'
+      - 'mm/**'
+      - 'net/**'
+      - '.github/workflows/a41-kernel-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout prepared A41 branch
+        uses: actions/checkout@v4
+        with:
+          ref: a41-ebpf-414357-build
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential flex libssl-dev libelf-dev             gcc-aarch64-linux-gnu gcc-multilib libncurses-dev python3             device-tree-compiler cpio zip unzip rsync
+
+      - name: Verify bundled toolchains and build inputs
+        run: |
+          test -x toolchain/clang/host/linux-x86/clang-r383902/bin/clang ||             chmod +x toolchain/clang/host/linux-x86/clang-r383902/bin/clang
+          test -x toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc ||             chmod +x toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc
+          test -f arch/arm64/configs/a41_defconfig
+          test -f build_kernel.sh
+          toolchain/clang/host/linux-x86/clang-r383902/bin/clang --version
+
+      - name: Compile A41 kernel
+        run: |
+          chmod +x build_kernel.sh
+          ./build_kernel.sh
+          test -s arch/arm64/boot/Image
+          gzip -9 -n -c arch/arm64/boot/Image > arch/arm64/boot/Image.gz
+          test -s arch/arm64/boot/Image.gz
+
+      - name: Preserve build outputs and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: A41-eBPF-4.14.357-kernel-build
+          path: |
+            arch/arm64/boot/Image
+            arch/arm64/boot/Image.gz
+            out/.config
+            out/vmlinux
+            out/arch/arm64/boot/Image
+          if-no-files-found: warn
+          retention-days: 14
