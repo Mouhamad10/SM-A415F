@@ -27,7 +27,7 @@ if [[ -x "$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang" ]]; then
   export CC="$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
 else
   command -v clang-14 >/dev/null 2>&1 || { echo "clang-14 is required" >&2; exit 21; }
-  export CC="clang-14 -fintegrated-as"
+  export CC=clang-14
 fi
 
 if [[ -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-gcc" ]]; then
@@ -42,7 +42,7 @@ make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc
 # Disable only STRONG; retain the regular stack protector if supported by the selected compiler.
 "$ROOT/scripts/config" --file "$ROOT/out/.config" --disable CC_STACKPROTECTOR_STRONG
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc olddefconfig
-make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc -j"$(nproc)" KAFLAGS=-integrated-as KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 test -s "$ROOT/out/arch/arm64/boot/Image"
 file "$ROOT/out/arch/arm64/boot/Image"
 sha256sum "$ROOT/out/arch/arm64/boot/Image" | tee "$ROOT/out/Image.sha256"
