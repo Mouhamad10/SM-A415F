@@ -70,7 +70,7 @@ jobs:
           grep -Fq "add_device_randomness(const void *, unsigned int)" include/linux/random.h
           # Restore Samsung's vendor property enum/API after generic LTS edits.
           git show "$BASE:include/linux/power_supply.h" > include/linux/power_supply.h
-          for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h include/linux/muic/slsi/s2mu106/s2mu106-muic.h include/linux/usb/typec/slsi/s2mu106/usbpd-s2mu106.h; do
+          for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h include/linux/muic/slsi/s2mu106/s2mu106-muic.h include/linux/usb/typec/slsi/s2mu106/usbpd-s2mu106.h include/linux/hall/hall_ic_notifier.h; do
             if [[ ! -s "$header" ]]; then
               mkdir -p "$(dirname "$header")"
               git show "$BASE:$header" > "$header"
