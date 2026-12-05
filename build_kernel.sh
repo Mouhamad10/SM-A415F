@@ -101,6 +101,32 @@ if "#define SHA_WORKSPACE_WORDS" not in src:
 p.write_text(src)
 PY
 
+# The imported SipRand implementation uses constants normally provided
+# by newer linux/prandom.h; A41 4.14 has no such header.
+python3 - <<'PY'
+from pathlib import Path
+p = Path("lib/random32.c")
+src = p.read_text()
+needle = "#include <linux/random.h>"
+if needle not in src:
+    raise SystemExit("random32.c lost linux/random.h include")
+defs = chr(10).join([
+    "#ifndef PRND_K0",
+    "#if BITS_PER_LONG == 64",
+    "#define PRND_K0 (0x736f6d6570736575UL ^ 0x6c7967656e657261UL)",
+    "#define PRND_K1 (0x646f72616e646f6dUL ^ 0x7465646279746573UL)",
+    "#else",
+    "#define PRND_K0 0x6c796765",
+    "#define PRND_K1 0x74656462",
+    "#endif",
+    "#endif",
+])
+if "#define PRND_K0" not in src:
+    src = src.replace(needle, needle + chr(10) + defs, 1)
+p.write_text(src)
+print("A41 SipRand compatibility: supplied architecture-width PRND key constants")
+PY
+
 # A41 base MUIC header is restored above; the donor duplicate enum is discarded.
 
 # The ELTS cpuhotplug backport wires RNG callbacks that do not exist in
