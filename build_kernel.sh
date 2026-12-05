@@ -55,7 +55,9 @@ BASE_COMMIT="$(git rev-parse HEAD~8)"
 git show "$BASE_COMMIT:include/linux/power_supply.h" > include/linux/power_supply.h
 # The LTS donor added a duplicate SLSI LSI-property enum to this A41 vendor header.
 git show "$BASE_COMMIT:include/linux/muic/common/muic.h" > include/linux/muic/common/muic.h
-for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h; do
+# Restore the A41 S2MU106 API exactly; the donor LTS headers are not authoritative.
+git show "$BASE_COMMIT:include/linux/mfd/slsi/s2mu106/s2mu106.h" > include/linux/mfd/slsi/s2mu106/s2mu106.h
+for header in include/linux/defex.h; do
   if [[ ! -s "$header" ]]; then
     mkdir -p "$(dirname "$header")"
     git show "$BASE_COMMIT:$header" > "$header"
