@@ -30,6 +30,16 @@ export HOSTCC=gcc
 export KCFLAGS=-w
 export CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
+# Route Clang's external assembler to the AArch64 GNU binutils for both C
+# inline assembly and the VDSO .S files (never the host x86 assembler).
+CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
+TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
+mkdir -p "$TOOLCHAIN_DIR"
+ln -sf "$CROSS_BIN/aarch64-linux-gnu-as" "$TOOLCHAIN_DIR/as"
+ln -sf "$CROSS_BIN/aarch64-linux-gnu-elfedit" "$TOOLCHAIN_DIR/aarch64-linux-gnu-elfedit"
+export GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/"
+export GCC_TOOLCHAIN=
+
 CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
 TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
 mkdir -p "$TOOLCHAIN_DIR"
