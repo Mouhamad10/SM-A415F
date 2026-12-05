@@ -64,6 +64,8 @@ jobs:
         run: |
           set -euo pipefail
           BASE=$(git rev-parse HEAD~8)
+          # Restore Samsung's vendor property enum/API after generic LTS edits.
+          git show "$BASE:include/linux/power_supply.h" > include/linux/power_supply.h
           for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h; do
             if [[ ! -s "$header" ]]; then
               mkdir -p "$(dirname "$header")"
@@ -71,7 +73,8 @@ jobs:
             fi
             test -s "$header"
           done
-          echo "Samsung DEFEX and S2MU106 vendor headers are present."
+          grep -q 'POWER_SUPPLY_LSI_PROP_MAX' include/linux/power_supply.h
+          echo "Samsung DEFEX, S2MU106 and power_supply vendor headers are present."
 
       - name: Normalize leftover conflict markers in BPF documentation
         shell: bash
