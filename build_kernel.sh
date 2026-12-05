@@ -37,8 +37,8 @@ else
   export CROSS_COMPILE=aarch64-linux-gnu-
 fi
 
-make O="$ROOT/out" ARCH=arm64 a41_defconfig
-make O="$ROOT/out" ARCH=arm64 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc a41_defconfig
+make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 test -s "$ROOT/out/arch/arm64/boot/Image"
 file "$ROOT/out/arch/arm64/boot/Image"
 sha256sum "$ROOT/out/arch/arm64/boot/Image" | tee "$ROOT/out/Image.sha256"
