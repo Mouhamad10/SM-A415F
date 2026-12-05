@@ -114,6 +114,24 @@ jobs:
           make ARCH=arm64 O=out a41_defconfig
           grep -E '^(CONFIG_MACH_MT6768=y|CONFIG_ARM64=y|CONFIG_BPF=y)' out/.config
 
+      - name: Keep dm-bufio vmalloc calls compatible with A41 4.14 API
+        shell: bash
+        run: |
+          set -euo pipefail
+          # This 4.14 tree declares __vmalloc(size, gfp_mask); PAGE_KERNEL is a 5.x-era third argument.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("drivers/md/dm-bufio.c")
+          s = p.read_text()
+          old1 = "__vmalloc(c->block_size, gfp_mask, PAGE_KERNEL)"
+          old2 = "__vmalloc(c->block_size, gfp_mask, PAGE_KERNEL)"
+          count = s.count(old1)
+          if count != 2:
+              raise SystemExit(f"Expected exactly 2 incompatible __vmalloc calls, found {count}")
+          p.write_text(s.replace(old1, "__vmalloc(c->block_size, gfp_mask)"))
+          PY
+          grep -n '__vmalloc(c->block_size, gfp_mask)' drivers/md/dm-bufio.c
+
       - name: Build kernel Image
         shell: bash
         run: |
