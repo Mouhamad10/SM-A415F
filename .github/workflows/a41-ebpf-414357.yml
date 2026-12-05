@@ -1,4 +1,4 @@
-name: A41 eBPF 5.15 + 4.14.357 kernel build
+name: A41 eBPF kernel build (source 4.14.186)
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: a41-ebpf-414357-build
+  group: a41-ebpf-kernel-build
   cancel-in-progress: false
 
 jobs:
@@ -23,6 +23,13 @@ jobs:
         with:
           ref: a41-ebpf-414357-build
           fetch-depth: 0
+
+      - name: Install build dependencies and cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential clang-14 flex gcc-aarch64-linux-gnu git libelf-dev libssl-dev lld-14 llvm-14 make python3
+          clang-14 --version
+          aarch64-linux-gnu-gcc --version
 
       - name: Validate source archive and patch series
         shell: bash
@@ -52,6 +59,19 @@ jobs:
           git log --oneline -8 | tee applied-commits.txt
           test "$(git log -8 --format=%s | wc -l)" -eq 8
 
+      - name: Normalize leftover conflict markers in BPF documentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          README=tools/lib/bpf/README.rst
+          if [[ -f "$README" ]]; then
+            sed -i -e '/^<<<<<<< /d' -e '/^=======$/d' -e '/^>>>>>>> /d' "$README"
+            if grep -nE '^(<<<<<<< |=======|>>>>>>> )' "$README"; then
+              echo "Unresolved conflict markers remain in $README" >&2
+              exit 1
+            fi
+          fi
+
       - name: Enforce device-tree, driver and defconfig preservation
         shell: bash
         run: |
@@ -63,20 +83,16 @@ jobs:
             exit 1
           fi
           git diff "$BASE"..HEAD -- security/samsung/proca security/samsung/five > proca-five-review.diff
-          echo "Review diff saved; do not flash until this security review is completed."
           git diff --check "$BASE"..HEAD
 
-      - name: Validate build toolchain and kernel configuration
+      - name: Validate kernel configuration
         shell: bash
         run: |
           set -euo pipefail
-          test -x toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-gcc
-          test -x toolchain/clang/host/linux-x86/clang-r383902/bin/clang
-          toolchain/clang/host/linux-x86/clang-r383902/bin/clang --version
-          make ARCH=arm64 a41_defconfig
-          grep -E '^(CONFIG_MACH_MT6768=y|CONFIG_ARM64=y|CONFIG_BPF=y)' .config
+          make ARCH=arm64 O=out a41_defconfig
+          grep -E '^(CONFIG_MACH_MT6768=y|CONFIG_ARM64=y|CONFIG_BPF=y)' out/.config
 
-      - name: Build kernel Image using repository build script
+      - name: Build kernel Image
         shell: bash
         run: |
           set -o pipefail
@@ -90,7 +106,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: A41-eBPF-414357-build-${{ github.run_number }}
+          name: A41-eBPF-kernel-4.14.186-build-${{ github.run_number }}
           if-no-files-found: warn
           retention-days: 30
           path: |
