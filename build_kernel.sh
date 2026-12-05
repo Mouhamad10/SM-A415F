@@ -24,10 +24,10 @@ export KCFLAGS=-w
 export CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
 if [[ -x "$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang" ]]; then
-  export CC="$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
+  export CC="$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang -no-integrated-as"
 else
   command -v clang-14 >/dev/null 2>&1 || { echo "clang-14 is required" >&2; exit 21; }
-  export CC="clang-14 -integrated-as"
+  export CC="clang-14 -no-integrated-as"
 fi
 
 if [[ -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-gcc" && -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-ld" && -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-as" ]]; then
