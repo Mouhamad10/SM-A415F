@@ -38,6 +38,10 @@ else
 fi
 
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc a41_defconfig
+# The legacy 4.14 Kbuild compiler probe rejects the strong stack protector with this CI Clang.
+# Disable only STRONG; retain the regular stack protector if supported by the selected compiler.
+"$ROOT/scripts/config" --file "$ROOT/out/.config" --disable CC_STACKPROTECTOR_STRONG
+make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc olddefconfig
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 test -s "$ROOT/out/arch/arm64/boot/Image"
 file "$ROOT/out/arch/arm64/boot/Image"
