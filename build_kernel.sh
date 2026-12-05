@@ -30,23 +30,6 @@ export HOSTCC=gcc
 export KCFLAGS=-w
 export CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
-# Route Clang's external assembler to the AArch64 GNU binutils for both C
-# inline assembly and the VDSO .S files (never the host x86 assembler).
-CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
-TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
-mkdir -p "$TOOLCHAIN_DIR"
-ln -sf "$CROSS_BIN/aarch64-linux-gnu-as" "$TOOLCHAIN_DIR/as"
-ln -sf "$CROSS_BIN/aarch64-linux-gnu-elfedit" "$TOOLCHAIN_DIR/aarch64-linux-gnu-elfedit"
-export GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/"
-export GCC_TOOLCHAIN=
-
-CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
-TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
-mkdir -p "$TOOLCHAIN_DIR"
-ln -sf "$CROSS_BIN/aarch64-linux-gnu-as" "$TOOLCHAIN_DIR/as"
-ln -sf "$CROSS_BIN/aarch64-linux-gnu-elfedit" "$TOOLCHAIN_DIR/aarch64-linux-gnu-elfedit"
-
-# Force Clang's external assembler to use AArch64 GNU as, not host /usr/bin/as.
 CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
 TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
 mkdir -p "$TOOLCHAIN_DIR"
@@ -70,54 +53,38 @@ for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h; do
     mkdir -p "$(dirname "$header")"
     git show "$BASE_COMMIT:$header" > "$header"
   fi
+  test -s "$header"
 done
 
 # Reconcile ALSA with the vmalloc API after the imported LTS series.
-# Newer kernels removed the explicit pgprot argument; PAGE_KERNEL is default.
+# PAGE_KERNEL is the default protection in the two-argument 4.14.357 API.
 python3 - <<'PY'
 from pathlib import Path
 import re
 vh = Path("include/linux/vmalloc.h").read_text()
 pcm = Path("sound/core/pcm_memory.c")
 src = pcm.read_text()
-decl = re.search(r"extern\s+void\s*\*__vmalloc\s*\(([^;]+)\);", vh, re.S)
+decl = re.search(r"extern\\s+void\\s*\\*__vmalloc\\s*\\(([^;]+)\\);", vh, re.S)
 if not decl:
     raise SystemExit("cannot determine __vmalloc declaration")
-args = [x.strip() for x in decl.group(1).replace("\n", " ").split(",")]
+args = [x.strip() for x in decl.group(1).replace("\\n", " ").split(",")]
 old = "runtime->dma_area = __vmalloc(size, gfp_flags, PAGE_KERNEL);"
 new = "runtime->dma_area = __vmalloc(size, gfp_flags);"
 if len(args) == 2 and old in src:
     src = src.replace(old, new, 1)
     pcm.write_text(src)
-elif len(args) == 3 and old in src:
-    pass
 elif len(args) == 2 and new in src:
+    pass
+elif len(args) == 3 and old in src:
     pass
 else:
     raise SystemExit(f"unexpected __vmalloc API/call mismatch: declaration has {len(args)} args")
 print(f"ALSA __vmalloc compatibility verified: declaration has {len(args)} args")
 PY
 
-# GNU binutils 2.38 rejects the comma-separated optional argument form
-# used by this legacy vDSO macro. Normalize only this macro to GAS syntax.
-python3 - <<'PY'
-from pathlib import Path
-p = Path("arch/arm64/kernel/vdso/gettimeofday.S")
-s = p.read_text()
-s = s.replace(".macro clock_gettime_return, shift=0", ".macro clock_gettime_return shift=0")
-s = s.replace("clock_gettime_return, shift=1", "clock_gettime_return shift=1")
-p.write_text(s)
-if ".macro clock_gettime_return shift=0" not in s:
-    raise SystemExit("vDSO macro normalization did not apply")
-if "clock_gettime_return, shift=1" in s:
-    raise SystemExit("vDSO macro call normalization incomplete")
-print("vDSO GAS macro syntax normalized")
-PY
-
-# Keep the vendor mount layout conditional; only rewrite the member access
-# when this configuration uses the pointer-based KDP_NS representation.
+# A41 config enables pointer-based KDP namespace mounts.
 if grep -Eq '^CONFIG_(KDP_NS|RUSTUH_KDP_NS)=y' out/.config; then
-  sed -i 's/child->mnt\.mnt_flags/child->mnt->mnt_flags/g' fs/namespace.c
+  sed -i 's/child->mnt\\.mnt_flags/child->mnt->mnt_flags/g' fs/namespace.c
 fi
 
 make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
