@@ -86,6 +86,21 @@ drivers/char/random.c
 VENDOR_HEADERS
 
 
+# Preserve the A41 SHA workspace size if a generic crypto header guard
+# suppresses linux/cryptohash.h during the imported LTS build.
+python3 - <<'PY'
+from pathlib import Path
+p = Path("drivers/char/random.c")
+src = p.read_text()
+needle = "#include <linux/cryptohash.h>"
+if needle not in src:
+    raise SystemExit("A41 random.c lost linux/cryptohash.h include")
+fallback = "#ifndef SHA_WORKSPACE_WORDS\\n#define SHA_WORKSPACE_WORDS 16\\n#endif"
+if "SHA_WORKSPACE_WORDS" not in src:
+    src = src.replace(needle, needle + "\\n" + fallback, 1)
+p.write_text(src)
+PY
+
 # A41 base MUIC header is restored above; the donor duplicate enum is discarded.
 
 # The ELTS cpuhotplug backport wires RNG callbacks that do not exist in
