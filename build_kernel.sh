@@ -22,7 +22,7 @@ command -v aarch64-linux-gnu-ld >/dev/null 2>&1 || { echo "AArch64 linker is req
 
 export ARCH=arm64
 export ANDROID_MAJOR_VERSION=r
-export CC=clang-14
+export CC="clang-14 -no-integrated-as"
 export CROSS_COMPILE=aarch64-linux-gnu-
 export LD=aarch64-linux-gnu-ld
 export AS=aarch64-linux-gnu-as
@@ -30,14 +30,21 @@ export HOSTCC=gcc
 export KCFLAGS=-w
 export CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
+# Force Clang's external assembler to use AArch64 GNU as, not host /usr/bin/as.
+CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
+TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
+mkdir -p "$TOOLCHAIN_DIR"
+ln -sf "$CROSS_BIN/aarch64-linux-gnu-as" "$TOOLCHAIN_DIR/as"
+ln -sf "$CROSS_BIN/aarch64-linux-gnu-elfedit" "$TOOLCHAIN_DIR/aarch64-linux-gnu-elfedit"
+
 echo "Kernel: $KERNEL_VERSION"
 echo "Compiler: $(clang-14 --version | head -n1)"
 echo "Assembler: $(aarch64-linux-gnu-as --version | head -n1)"
 echo "Linker: $(aarch64-linux-gnu-ld --version | head -n1)"
 
-make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" a41_defconfig
+make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= a41_defconfig
 scripts/config --file out/.config --disable CC_STACKPROTECTOR_STRONG
-make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" olddefconfig
+make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= olddefconfig
 
 # Restore vendor headers removed by the imported LTS patch series.
 BASE_COMMIT="$(git rev-parse HEAD~8)"
@@ -80,7 +87,7 @@ if grep -Eq '^CONFIG_(KDP_NS|RUSTUH_KDP_NS)=y' out/.config; then
   sed -i 's/child->mnt\.mnt_flags/child->mnt->mnt_flags/g' fs/namespace.c
 fi
 
-make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
 IMAGE=out/arch/arm64/boot/Image
 test -s "$IMAGE"
