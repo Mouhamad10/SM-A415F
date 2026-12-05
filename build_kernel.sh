@@ -116,6 +116,16 @@ for state in ("CPUHP_RANDOM_PREPARE", "CPUHP_AP_RANDOM_ONLINE"):
 if "random_prepare_cpu" in src or "random_online_cpu" in src:
     raise SystemExit("unresolved ELTS random CPU-hotplug callback remains")
 p.write_text(src)
+# The ELTS irq core changed the A41 two-argument randomness hook to a
+# one-argument call. Preserve the original irq_flags input expected by 4.14.
+irq = Path("kernel/irq/handle.c")
+irq_src = irq.read_text()
+old = "add_interrupt_randomness(desc->irq_data.irq);"
+new = "add_interrupt_randomness(desc->irq_data.irq, flags);"
+if irq_src.count(old) != 1:
+    raise SystemExit(f"expected one legacy IRQ randomness call, found {irq_src.count(old)}")
+irq.write_text(irq_src.replace(old, new, 1))
+print("A41 IRQ randomness API compatibility: preserved irq_flags argument")
 print("A41 legacy RNG compatibility: removed unsupported optional CPU-hotplug callbacks")
 PY
 
