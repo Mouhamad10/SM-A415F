@@ -67,8 +67,8 @@ python3 - <<'PY'
 from pathlib import Path
 p = Path("include/linux/mfd/slsi/s2mu106/s2mu106.h")
 s = p.read_text()
-guarded = "#if IS_MODULE(CONFIG_MFD_S2MU106) || defined(CONFIG_BATTERY_GKI)\\n\\tPOWER_SUPPLY_LSI_PROP_MAX,\\n#endif"
-plain = "\\tPOWER_SUPPLY_LSI_PROP_MAX,"
+guarded = "#if IS_MODULE(CONFIG_MFD_S2MU106) || defined(CONFIG_BATTERY_GKI)\n\tPOWER_SUPPLY_LSI_PROP_MAX,\n#endif"
+plain = "\tPOWER_SUPPLY_LSI_PROP_MAX,"
 if guarded in s:
     s = s.replace(guarded, plain, 1)
 elif plain not in s:
