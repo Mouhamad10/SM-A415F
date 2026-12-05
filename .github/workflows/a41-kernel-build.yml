@@ -1,21 +1,7 @@
 name: A41 eBPF 4.14.357 kernel build
 
 on:
-  push:
-    branches:
-      - a41-ebpf-414357-build
-    paths:
-      - 'build_kernel.sh'
-      - 'Makefile'
-      - 'arch/**'
-      - 'drivers/**'
-      - 'fs/**'
-      - 'include/**'
-      - 'kernel/**'
-      - 'lib/**'
-      - 'mm/**'
-      - 'net/**'
-      - '.github/workflows/a41-kernel-build.yml'
+  # Manual-only legacy workflow; the patch-aware workflow is a41-ebpf-414357.yml.
   workflow_dispatch:
 
 permissions:
