@@ -71,6 +71,7 @@ include/linux/phy/mediatek/mtk_usb_phy.h
 include/linux/power_supply.h
 include/linux/sec_debug.h
 include/linux/sec_detect_conn.h
+include/trace/events/random.h
 include/linux/usb/typec/slsi/common/s2m_pdic_notifier.h
 include/linux/usb/typec/slsi/common/usbpd.h
 include/linux/usb/typec/slsi/common/usbpd_ext.h
