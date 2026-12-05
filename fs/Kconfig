@@ -125,8 +125,9 @@ endmenu
 endif # BLOCK
 
 if BLOCK
-menu "DOS/FAT/NT Filesystems"
+menu "DOS/EXFAT/FAT/NT Filesystems"
 
+source "fs/exfat/Kconfig"
 source "fs/fat/Kconfig"
 source "fs/sdfat/Kconfig"
 source "fs/ntfs/Kconfig"
@@ -314,5 +315,23 @@ endif # NETWORK_FILESYSTEMS
 source "fs/nls/Kconfig"
 source "fs/dlm/Kconfig"
 source "fs/unicode/Kconfig"
+
+config NOMOUNT
+	bool "NoMount mountpoint hiding hooks"
+	default n
+	help
+	  Hide sensitive mountpoints from /proc mounts visibility and
+	  provide VFS mount/umount hooks plus /proc/nomount_enabled.
+
+config DYNAMIC_FSYNC
+	bool "Dynamic fsync with timed flush [EXPERIMENTAL]"
+	depends on FB && PM_SLEEP
+	default n
+	help
+	  Defer fsync and fdatasync calls on writable regular files while the
+	  display is on, then schedule a sync five seconds after the first
+	  deferral, when the display blanks, or when the system suspends.
+	  This trades crash durability for fewer storage flushes. Runtime control
+	  is available at /sys/kernel/dyn_fsync/Dyn_fsync_active.
 
 endmenu

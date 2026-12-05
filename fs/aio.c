@@ -150,6 +150,10 @@ struct kioctx {
 		unsigned	tail;
 		unsigned	completed_events;
 		spinlock_t	completion_lock;
+#ifdef CONFIG_AIO_OPTIMIZE
+		unsigned	wait_min_nr;
+		unsigned	last_wakeup_completed;
+#endif
 	} ____cacheline_aligned_in_smp;
 
 	struct page		*internal_pages[AIO_RING_PAGES];
@@ -328,6 +332,9 @@ static int aio_ring_mremap(struct vm_area_struct *vma)
 	spin_lock(&mm->ioctx_lock);
 	rcu_read_lock();
 	table = rcu_dereference(mm->ioctx_table);
+	if (!table)
+		goto out_unlock;
+
 	for (i = 0; i < table->nr; i++) {
 		struct kioctx *ctx;
 
@@ -341,6 +348,7 @@ static int aio_ring_mremap(struct vm_area_struct *vma)
 		}
 	}
 
+out_unlock:
 	rcu_read_unlock();
 	spin_unlock(&mm->ioctx_lock);
 	return res;
@@ -554,9 +562,19 @@ static int aio_setup_ring(struct kioctx *ctx, unsigned int nr_events)
 
 void kiocb_set_cancel_fn(struct kiocb *iocb, kiocb_cancel_fn *cancel)
 {
-	struct aio_kiocb *req = container_of(iocb, struct aio_kiocb, common);
-	struct kioctx *ctx = req->ki_ctx;
+	struct aio_kiocb *req;
+	struct kioctx *ctx;
 	unsigned long flags;
+
+	/*
+	 * kiocb didn't come from aio or is neither a read nor a write, hence
+	 * ignore it.
+	 */
+	if (!(iocb->ki_flags & IOCB_AIO_RW))
+		return;
+
+	req = container_of(iocb, struct aio_kiocb, common);
+	ctx = req->ki_ctx;
 
 	spin_lock_irqsave(&ctx->ctx_lock, flags);
 
@@ -768,6 +786,10 @@ static struct kioctx *ioctx_alloc(unsigned nr_events)
 	 * the ring_lock mutex held until setup is complete. */
 	mutex_lock(&ctx->ring_lock);
 	init_waitqueue_head(&ctx->wait);
+#ifdef CONFIG_AIO_OPTIMIZE
+	ctx->wait_min_nr = ~0U;
+	ctx->last_wakeup_completed = 0;
+#endif
 
 	INIT_LIST_HEAD(&ctx->active_reqs);
 
@@ -1168,13 +1190,22 @@ static void aio_complete(struct kiocb *kiocb, long res, long res2)
 	/* after flagging the request as done, we
 	 * must never even look at it again
 	 */
+#ifdef CONFIG_AIO_OPTIMIZE
+	smp_store_release(&ctx->tail, tail); /* event visible before tail */
+#else
 	smp_wmb();	/* make event visible before updating tail */
 
 	ctx->tail = tail;
+#endif
 
 	ring = kmap_atomic(ctx->ring_pages[0]);
 	head = ring->head;
+#ifdef CONFIG_AIO_OPTIMIZE
+	/* release publishes the event before the tail update */
+	smp_store_release(&ring->tail, tail);
+#else
 	ring->tail = tail;
+#endif
 	kunmap_atomic(ring);
 	flush_dcache_page(ctx->ring_pages[0]);
 
@@ -1204,8 +1235,18 @@ static void aio_complete(struct kiocb *kiocb, long res, long res2)
 	 */
 	smp_mb();
 
+#ifdef CONFIG_AIO_OPTIMIZE
+	/* skip the wakeup when no waiter can make progress on it */
+	if (waitqueue_active(&ctx->wait) &&
+	    ctx->completed_events - READ_ONCE(ctx->last_wakeup_completed) >=
+	    READ_ONCE(ctx->wait_min_nr)) {
+		WRITE_ONCE(ctx->last_wakeup_completed, ctx->completed_events);
+		wake_up(&ctx->wait);
+	}
+#else
 	if (waitqueue_active(&ctx->wait))
 		wake_up(&ctx->wait);
+#endif
 
 	percpu_ref_put(&ctx->reqs);
 }
@@ -1234,14 +1275,21 @@ static long aio_read_events_ring(struct kioctx *ctx,
 	/* Access to ->ring_pages here is protected by ctx->ring_lock. */
 	ring = kmap_atomic(ctx->ring_pages[0]);
 	head = ring->head;
+#ifdef CONFIG_AIO_OPTIMIZE
+	/* acquire pairs with the release store in aio_complete() */
+	tail = smp_load_acquire(&ring->tail);
+#else
 	tail = ring->tail;
+#endif
 	kunmap_atomic(ring);
 
+#ifndef CONFIG_AIO_OPTIMIZE
 	/*
 	 * Ensure that once we've read the current tail pointer, that
 	 * we also see the events that were stored up to the tail.
 	 */
 	smp_rmb();
+#endif
 
 	pr_debug("h%u t%u m%u\n", head, tail, ctx->nr_events);
 
@@ -1344,10 +1392,21 @@ static long read_events(struct kioctx *ctx, long min_nr, long nr,
 	 */
 	if (until == 0)
 		aio_read_events(ctx, min_nr, nr, event, &ret);
-	else
+	else {
+#ifdef CONFIG_AIO_OPTIMIZE
+		/*
+		 * Publish the smallest event count any waiter needs so
+		 * completion can skip wakeups that make no progress.
+		 * Only ever lowered: a stale small value merely causes
+		 * extra wakeups, never a lost one.
+		 */
+		if ((unsigned long)min_nr < READ_ONCE(ctx->wait_min_nr))
+			WRITE_ONCE(ctx->wait_min_nr, (unsigned int)min_nr);
+#endif
 		wait_event_interruptible_hrtimeout(ctx->wait,
 				aio_read_events(ctx, min_nr, nr, event, &ret),
 				until);
+	}
 
 	if (!ret && signal_pending(current))
 		ret = -EINTR;
@@ -1597,7 +1656,7 @@ static int io_submit_one(struct kioctx *ctx, struct iocb __user *user_iocb,
 	}
 	req->common.ki_pos = iocb->aio_offset;
 	req->common.ki_complete = aio_complete;
-	req->common.ki_flags = iocb_flags(req->common.ki_filp);
+	req->common.ki_flags = iocb_flags(req->common.ki_filp) | IOCB_AIO_RW;
 	req->common.ki_hint = file_write_hint(file);
 
 	if (iocb->aio_flags & IOCB_FLAG_RESFD) {

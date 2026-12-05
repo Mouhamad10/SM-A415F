@@ -75,7 +75,7 @@ config NF_CONNTRACK_MARK
 config NF_CONNTRACK_SECMARK
 	bool  'Connection tracking security mark support'
 	depends on NETWORK_SECMARK
-	default m if NETFILTER_ADVANCED=n
+	default y if NETFILTER_ADVANCED=n
 	help
 	  This option enables security markings to be applied to
 	  connections.  Typically they are copied to connections from
@@ -100,7 +100,6 @@ config NF_CONNTRACK_ZONES
 
 config NF_CONNTRACK_PROCFS
 	bool "Supply CT list in procfs (OBSOLETE)"
-	default y
 	depends on PROC_FS
 	---help---
 	This option enables for the list of known conntrack entries
@@ -1436,6 +1435,15 @@ config NETFILTER_XT_MATCH_QUOTA2_LOG
 	  It logs similarly to how ipt_ULOG would without data.
 
 	  If unsure, say `N'.
+
+config NETFILTER_XT_MATCH_QUOTA2_LOG_32BIT
+	bool '"quota2" Netfilter LOG support on 32BIT platform'
+	default n
+	help
+	  'ulog_packet_msg' struct has data type 'long' as a member.
+	  When platform using 32BIT arch and Kernel using 64BIT arch,
+	  Thres's a missmatch in data structure.
+	  This option allows `quota2' to log on this situation.
 
 config NETFILTER_XT_MATCH_RATEEST
 	tristate '"rateest" match support'

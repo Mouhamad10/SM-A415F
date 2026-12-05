@@ -22,6 +22,8 @@ obj-y +=	no-block.o
 endif
 
 obj-$(CONFIG_PROC_FS) += proc_namespace.o
+obj-$(CONFIG_NOMOUNT) += nomount.o
+obj-$(CONFIG_DYNAMIC_FSYNC) += dynamic_fsync.o
 obj-$(CONFIG_PROC_DLOG) += dlog_hook.o
 
 obj-y				+= notify/
@@ -81,6 +83,7 @@ obj-y				+= ramfs/
 obj-$(CONFIG_HUGETLBFS)		+= hugetlbfs/
 obj-$(CONFIG_CODA_FS)		+= coda/
 obj-$(CONFIG_MINIX_FS)		+= minix/
+obj-$(CONFIG_EXFAT_FS)       	+= exfat/
 obj-$(CONFIG_FAT_FS)		+= fat/
 obj-$(CONFIG_SDFAT_FS)		+= sdfat/
 obj-$(CONFIG_BFS_FS)		+= bfs/
