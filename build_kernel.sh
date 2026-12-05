@@ -48,22 +48,39 @@ scripts/config --file out/.config --enable BATTERY_SAMSUNG
 make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= olddefconfig
 grep -qx 'CONFIG_BATTERY_SAMSUNG=y' out/.config || { echo "CONFIG_BATTERY_SAMSUNG must be enabled for A41 S2MU106 vendor properties" >&2; exit 24; }
 
-# Restore vendor headers removed or overwritten by the imported LTS series.
+# Restore A41/Samsung vendor headers touched by the generic LTS patch series.
+# Only restore paths that exist in the original A41 base commit.
 BASE_COMMIT="$(git rev-parse HEAD~8)"
-# power_supply.h carries Samsung-specific LSI property ranges used by the
-# A41 S2MU106 power-meter driver; keep the exact device-vendor API.
-git show "$BASE_COMMIT:include/linux/power_supply.h" > include/linux/power_supply.h
-# The LTS donor added a duplicate SLSI LSI-property enum to this A41 vendor header.
-git show "$BASE_COMMIT:include/linux/muic/common/muic.h" > include/linux/muic/common/muic.h
-# Restore the A41 S2MU106 API exactly; the donor LTS headers are not authoritative.
-git show "$BASE_COMMIT:include/linux/mfd/slsi/s2mu106/s2mu106.h" > include/linux/mfd/slsi/s2mu106/s2mu106.h
-for header in include/linux/defex.h; do
-  if [[ ! -s "$header" ]]; then
+while IFS= read -r header; do
+  if git cat-file -e "$BASE_COMMIT:$header" 2>/dev/null; then
     mkdir -p "$(dirname "$header")"
     git show "$BASE_COMMIT:$header" > "$header"
   fi
-  test -s "$header"
-done
+done <<'VENDOR_HEADERS'
+include/linux/defex.h
+include/linux/mfd/slsi/s2mu106/s2mu106.h
+include/linux/muic/afc_gpio/gpio_afc_charger.h
+include/linux/muic/common/muic.h
+include/linux/muic/common/muic_interface.h
+include/linux/muic/common/muic_notifier.h
+include/linux/muic/common/muic_sysfs.h
+include/linux/muic/slsi/s2mu106/s2mu106-muic-hv.h
+include/linux/muic/slsi/s2mu106/s2mu106-muic.h
+include/linux/muic/sm/sm5714/sm5714-muic.h
+include/linux/phy/mediatek/mtk_usb_phy.h
+include/linux/power_supply.h
+include/linux/sec_debug.h
+include/linux/sec_detect_conn.h
+include/linux/usb/typec/slsi/common/s2m_pdic_notifier.h
+include/linux/usb/typec/slsi/common/usbpd.h
+include/linux/usb/typec/slsi/common/usbpd_ext.h
+include/linux/usb/typec/slsi/common/usbpd_msg.h
+include/linux/usb/typec/slsi/s2mu106/usbpd-s2mu106.h
+include/linux/vibrator/sec_vibrator.h
+include/linux/vibrator/slsi/s2mu106/s2mu106_vibrator.h
+include/sound/samsung/sec_audio_sysfs.h
+include/trace/events/mtk_bt.h
+VENDOR_HEADERS
 
 # A41 base MUIC header is restored above; the donor duplicate enum is discarded.
 
