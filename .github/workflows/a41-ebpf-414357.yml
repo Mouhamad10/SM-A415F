@@ -132,6 +132,41 @@ jobs:
           PY
           grep -n '__vmalloc(c->block_size, gfp_mask)' drivers/md/dm-bufio.c
 
+      - name: Adapt legacy MediaTek drivers to merged 4.14 APIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          def replace(path, old, new, expected):
+              p = Path(path)
+              s = p.read_text()
+              n = s.count(old)
+              if n != expected:
+                  raise SystemExit(f"{path}: expected {expected} matches, found {n}: {old!r}")
+              p.write_text(s.replace(old, new))
+          # cgroup's numeric ID is exposed through the stable helper, not struct internals.
+          replace("drivers/misc/mediatek/blocktag/blocktag.c", "return grp->id;", "return cgroup_id(grp);", 1)
+          # pcpu_lstats is already declared by netdevice.h in this merged tree.
+          replace("drivers/net/loopback.c", "struct pcpu_lstats {\\n\\tu64\\t\\t\\tpackets;\\n\\tu64\\t\\t\\tbytes;\\n\\tstruct u64_stats_sync\\tsyncp;\\n};\\n\\n", "", 1)
+          # Use the kernfs public wrapper; it supplies version-specific lock/ownership arguments.
+          replace("drivers/misc/mediatek/base/power/spm/common/mtk_idle_fs/mtk_lp_kernfs.c", "kn = __kernfs_create_file(parent, name,\\n\\t\\t\\t\\tmode & 0755,\\n\\t\\t\\t\\t4096, ops,\\n\\t\\t\\t\\t(void *)attr, NULL, NULL);", "kn = kernfs_create_file(parent, name, mode & 0755,\\n\\t\\t\\t\\t4096, ops, (void *)attr);", 1)
+          # Newer perf API requires the optional enabled/running outputs.
+          p = Path("drivers/misc/mediatek/base/power/ppm_v3/src/mtk_ppm_cpi.c")
+          s = p.read_text()
+          old = "perf_event_read_local(event, &new);"
+          n = s.count(old)
+          if n != 4:
+              raise SystemExit(f"mtk_ppm_cpi.c: expected 4 direct reads, found {n}")
+          s = s.replace(old, "perf_event_read_local(event, &new, NULL, NULL);")
+          old = "perf_event_read_local(i_event,\\n\\t\\t\\t\\t\\t      &per_cpu(inst_count, cpu));"
+          if s.count(old) != 1:
+              raise SystemExit("mtk_ppm_cpi.c: expected 1 instruction-counter read")
+          s = s.replace(old, "perf_event_read_local(i_event,\\n\\t\\t\\t\\t\\t      &per_cpu(inst_count, cpu), NULL, NULL);")
+          p.write_text(s)
+          PY
+          git diff --check
+
       - name: Build kernel Image
         shell: bash
         run: |
