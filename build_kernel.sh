@@ -81,6 +81,22 @@ else:
 print(f"ALSA __vmalloc compatibility verified: declaration has {len(args)} args")
 PY
 
+# GNU binutils 2.38 rejects the comma-separated optional argument form
+# used by this legacy vDSO macro. Normalize only this macro to GAS syntax.
+python3 - <<'PY'
+from pathlib import Path
+p = Path("arch/arm64/kernel/vdso/gettimeofday.S")
+s = p.read_text()
+s = s.replace(".macro clock_gettime_return, shift=0", ".macro clock_gettime_return shift=0")
+s = s.replace("clock_gettime_return, shift=1", "clock_gettime_return shift=1")
+p.write_text(s)
+if ".macro clock_gettime_return shift=0" not in s:
+    raise SystemExit("vDSO macro normalization did not apply")
+if "clock_gettime_return, shift=1" in s:
+    raise SystemExit("vDSO macro call normalization incomplete")
+print("vDSO GAS macro syntax normalized")
+PY
+
 # Keep the vendor mount layout conditional; only rewrite the member access
 # when this configuration uses the pointer-based KDP_NS representation.
 if grep -Eq '^CONFIG_(KDP_NS|RUSTUH_KDP_NS)=y' out/.config; then
