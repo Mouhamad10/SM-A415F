@@ -53,6 +53,8 @@ BASE_COMMIT="$(git rev-parse HEAD~8)"
 # power_supply.h carries Samsung-specific LSI property ranges used by the
 # A41 S2MU106 power-meter driver; keep the exact device-vendor API.
 git show "$BASE_COMMIT:include/linux/power_supply.h" > include/linux/power_supply.h
+# The LTS donor added a duplicate SLSI LSI-property enum to this A41 vendor header.
+git show "$BASE_COMMIT:include/linux/muic/common/muic.h" > include/linux/muic/common/muic.h
 for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h; do
   if [[ ! -s "$header" ]]; then
     mkdir -p "$(dirname "$header")"
