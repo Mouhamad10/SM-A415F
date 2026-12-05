@@ -85,18 +85,6 @@ include/trace/events/random.h
 drivers/char/random.c
 VENDOR_HEADERS
 
-# Ensure the legacy RNG callback is fully defined even if an earlier imported
-# header set the guard after a forward declaration.
-python3 - <<'PY'
-from pathlib import Path
-p = Path("drivers/char/random.c")
-s = p.read_text()
-needle = "#include <linux/random.h>"
-if needle not in s:
-    raise SystemExit("random.c lost its linux/random.h include")
-s = s.replace(needle, "#undef _LINUX_RANDOM_H\\n" + needle, 1)
-p.write_text(s)
-PY
 
 # A41 base MUIC header is restored above; the donor duplicate enum is discarded.
 
