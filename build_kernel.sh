@@ -32,16 +32,15 @@ fi
 
 if [[ -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-gcc" && -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-ld" && -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-as" ]]; then
   export CROSS_COMPILE="$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-"
-  export CC="${CROSS_COMPILE}gcc"
   export LD="${CROSS_COMPILE}ld"
   export AS="${CROSS_COMPILE}as"
 else
   command -v aarch64-linux-gnu-gcc >/dev/null 2>&1 || command -v aarch64-linux-gnu-gcc-13 >/dev/null 2>&1 || { echo "AArch64 cross GCC is required" >&2; exit 22; }
   export CROSS_COMPILE=aarch64-linux-gnu-
-  export CC=aarch64-linux-gnu-gcc
   export LD=aarch64-linux-gnu-ld
   export AS=aarch64-linux-gnu-as
 fi
+echo "Target compiler: $CC; cross linker: $LD; cross assembler: $AS"
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" a41_defconfig
 # The legacy 4.14 Kbuild compiler probe rejects the strong stack protector with this CI Clang.
 # Disable only STRONG; retain the regular stack protector if supported by the selected compiler.
