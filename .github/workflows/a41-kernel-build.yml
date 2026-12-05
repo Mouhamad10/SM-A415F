@@ -6,6 +6,7 @@ on:
       - a41-ebpf-414357-build
     paths:
       - 'build_kernel.sh'
+      - 'Makefile'
       - 'arch/**'
       - 'drivers/**'
       - 'fs/**'
@@ -31,28 +32,31 @@ jobs:
           ref: a41-ebpf-414357-build
           submodules: recursive
 
-      - name: Install build dependencies
+      - name: Install compiler and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential flex libssl-dev libelf-dev             gcc-aarch64-linux-gnu gcc-multilib libncurses-dev python3             device-tree-compiler cpio zip unzip rsync
+          sudo apt-get install -y bc bison build-essential flex libssl-dev libelf-dev \
+            gcc-aarch64-linux-gnu clang-14 llvm-14 lld-14 libncurses-dev python3 \
+            device-tree-compiler cpio zip unzip rsync
 
-      - name: Verify bundled toolchains and build inputs
+      - name: Validate source version and build inputs
         run: |
-          test -x toolchain/clang/host/linux-x86/clang-r383902/bin/clang ||             chmod +x toolchain/clang/host/linux-x86/clang-r383902/bin/clang
-          test -x toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc ||             chmod +x toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-gcc
-          test -f arch/arm64/configs/a41_defconfig
-          test -f build_kernel.sh
-          toolchain/clang/host/linux-x86/clang-r383902/bin/clang --version
+          grep -qx 'VERSION = 4' Makefile
+          grep -qx 'PATCHLEVEL = 14' Makefile
+          grep -qx 'SUBLEVEL = 357' Makefile
+          test -s arch/arm64/configs/a41_defconfig
+          test -s build_kernel.sh
+          clang-14 --version
+          aarch64-linux-gnu-gcc --version
 
       - name: Compile A41 kernel
         run: |
           chmod +x build_kernel.sh
           ./build_kernel.sh
           test -s arch/arm64/boot/Image
-          gzip -9 -n -c arch/arm64/boot/Image > arch/arm64/boot/Image.gz
           test -s arch/arm64/boot/Image.gz
 
-      - name: Preserve build outputs and diagnostics
+      - name: Upload kernel and build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
