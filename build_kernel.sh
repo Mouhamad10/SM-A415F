@@ -52,6 +52,29 @@ echo "Target compiler: $CC; cross linker: $LD; cross assembler: $AS; Clang prefi
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= a41_defconfig
 "$ROOT/scripts/config" --file "$ROOT/out/.config" --disable CC_STACKPROTECTOR_STRONG
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= olddefconfig
+
+BASE_COMMIT="$(git rev-parse HEAD~8)"
+for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h; do
+  if [[ ! -s "$ROOT/$header" ]]; then
+    mkdir -p "$ROOT/$(dirname "$header")"
+    git show "$BASE_COMMIT:$header" > "$ROOT/$header"
+  fi
+done
+
+# Adapt the legacy sound helper to the two-argument __vmalloc API in this LTS tree.
+if grep -q 'extern void \*__vmalloc(unsigned long size, gfp_t gfp_mask);' "$ROOT/include/linux/vmalloc.h"; then
+  sed -i 's/__vmalloc(size, gfp_flags, PAGE_KERNEL)/__vmalloc(size, gfp_flags)/' "$ROOT/sound/core/pcm_memory.c"
+fi
+
+if grep -Eq '^CONFIG_(KDP_NS|RUSTUH_KDP_NS)=ymake O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+
+IMAGE="$ROOT/out/arch/arm64/boot/Image"
+test -s "$IMAGE"
+file "$IMAGE"
+sha256sum "$IMAGE" | tee "$ROOT/out/Image.sha256"
+ "$ROOT/out/.config"; then
+  sed -i 's/child->mnt\.mnt_flags/child->mnt->mnt_flags/g' "$ROOT/fs/namespace.c"
+fi
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
 IMAGE="$ROOT/out/arch/arm64/boot/Image"
