@@ -176,6 +176,45 @@ jobs:
           PY
           git diff --check
 
+      - name: Fix remaining 4.14 networking and MediaTek compile errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          def sub(path, pattern, replacement, expected=1):
+              p = Path(path)
+              s = p.read_text()
+              s2, n = re.subn(pattern, replacement, s, count=0, flags=re.S)
+              if n != expected:
+                  raise SystemExit(f"{path}: expected {expected} replacements, got {n}")
+              p.write_text(s2)
+
+          # Older 4.14 netdev_bpf has no prog_attached output member.
+          sub("drivers/net/tun.c",
+              r"\n\s*xdp->prog_attached = !!xdp->prog_id;",
+              "")
+
+          # CDC NCM's reset flag is an existing driver-private flag in this tree;
+          # ensure the translation unit sees its definition from the matching header.
+          p = Path("drivers/net/usb/cdc_ncm.c")
+          s = p.read_text()
+          if '#include <linux/usb/cdc_ncm.h>' not in s:
+              raise SystemExit("cdc_ncm.c expected linux/usb/cdc_ncm.h include is absent")
+          if 'CDC_NCM_FLAG_RESET_NTB16' not in Path("include/linux/usb/cdc_ncm.h").read_text():
+              raise SystemExit("CDC NCM reset flag definition missing from header")
+          p.write_text(s)
+
+          # atomic_set() returns void; preserve function's success/error contract.
+          sub("drivers/misc/mediatek/eccci/hif/ccci_hif_cldma.h",
+              r"return atomic_set\((&md_ctrl->wakeup_src), value\);",
+              r"atomic_set(\1, value);\n\t\treturn 0;")
+
+          PY
+          git diff --check
+
       - name: Build kernel Image
         shell: bash
         run: |
