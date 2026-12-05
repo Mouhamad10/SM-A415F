@@ -64,10 +64,10 @@ import re
 vh = Path("include/linux/vmalloc.h").read_text()
 pcm = Path("sound/core/pcm_memory.c")
 src = pcm.read_text()
-decl = re.search(r"extern\\s+void\\s*\\*__vmalloc\\s*\\(([^;]+)\\);", vh, re.S)
+decl = re.search(r"extern\s+void\s*\*__vmalloc\s*\(([^;]+)\);", vh, re.S)
 if not decl:
     raise SystemExit("cannot determine __vmalloc declaration")
-args = [x.strip() for x in decl.group(1).replace("\\n", " ").split(",")]
+args = [x.strip() for x in decl.group(1).replace("\n", " ").split(",")]
 old = "runtime->dma_area = __vmalloc(size, gfp_flags, PAGE_KERNEL);"
 new = "runtime->dma_area = __vmalloc(size, gfp_flags);"
 if len(args) == 2 and old in src:
@@ -84,7 +84,7 @@ PY
 
 # A41 config enables pointer-based KDP namespace mounts.
 if grep -Eq '^CONFIG_(KDP_NS|RUSTUH_KDP_NS)=y' out/.config; then
-  sed -i 's/child->mnt\\.mnt_flags/child->mnt->mnt_flags/g' fs/namespace.c
+  sed -i 's/child->mnt\.mnt_flags/child->mnt->mnt_flags/g' fs/namespace.c
 fi
 
 make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
