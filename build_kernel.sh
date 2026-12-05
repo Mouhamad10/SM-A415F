@@ -33,8 +33,13 @@ fi
 if [[ -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-gcc" ]]; then
   export CROSS_COMPILE="$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-"
 else
-  command -v aarch64-linux-gnu-gcc >/dev/null 2>&1 || { echo "aarch64-linux-gnu-gcc is required" >&2; exit 22; }
-  export CROSS_COMPILE=aarch64-linux-gnu-
+  if command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
+    export CROSS_COMPILE=aarch64-linux-gnu-
+  elif command -v aarch64-linux-gnu-gcc-13 >/dev/null 2>&1; then
+    export CROSS_COMPILE=aarch64-linux-gnu-
+  else
+    echo "AArch64 cross GCC is required" >&2; exit 22
+  fi
 fi
 
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc a41_defconfig
