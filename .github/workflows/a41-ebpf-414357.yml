@@ -66,10 +66,17 @@ jobs:
           BASE=$(git rev-parse HEAD~8)
           # The upstream LTS core patch removes this Samsung vendor API header;
           # the DEFEX LSM is retained, so restore the exact A41 base header.
-          if [[ ! -s include/linux/defex.h ]]; then
-            git show "$BASE:include/linux/defex.h" > include/linux/defex.h
-          fi
-          test -s include/linux/defex.h
+          # Restore Samsung vendor headers removed by the generic LTS core patch.
+          for header in \
+            include/linux/defex.h \
+            include/linux/mfd/slsi/s2mu106/s2mu106.h \
+            include/linux/usb/typec/slsi/s2mu106/usbpd-s2mu106.h; do
+            if [[ ! -s "$header" ]]; then
+              mkdir -p "$(dirname "$header")"
+              git show "$BASE:$header" > "$header"
+            fi
+            test -s "$header"
+          done
           # Samsung's KDP_NS layout changes struct mount::mnt from an embedded
           # vfsmount to a pointer. Normalize child mount flag access for both layouts.
           python3 - <<'PY'
@@ -87,7 +94,17 @@ jobs:
           p.write_text(s)
           PY
           grep -q 'MOUNT_FLAGS(child)' fs/namespace.c
-          echo "Samsung DEFEX and KDP_NS compatibility adjustments applied."
+          # The 4.14.357 vmalloc API takes two arguments; PAGE_KERNEL is its default.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("sound/core/pcm_memory.c")
+          s = p.read_text()
+          old = "__vmalloc(size, gfp_flags, PAGE_KERNEL)"
+          if old not in s:
+              raise SystemExit("expected legacy three-argument __vmalloc call not found")
+          p.write_text(s.replace(old, "__vmalloc(size, gfp_flags)", 1))
+          PY
+          echo "Samsung headers, KDP_NS and vmalloc API compatibility adjustments applied."
 
       - name: Normalize leftover conflict markers in BPF documentation
         shell: bash
