@@ -96,7 +96,7 @@ import re
 p = Path("kernel/cpu.c")
 src = p.read_text()
 for state in ("CPUHP_RANDOM_PREPARE", "CPUHP_AP_RANDOM_ONLINE"):
-    pattern = r"(?ms)^[ \\t]*\\[" + state + r"\\][ \\t]*=[ \\t]*\\{.*?^[ \\t]*\\},[ \\t]*\\n"
+    pattern = r"(?ms)^[ \t]*\[" + state + r"\][ \t]*=[ \t]*\{.*?^[ \t]*\},[ \t]*\n"
     src, count = re.subn(pattern, "", src, count=1, flags=re.M | re.S)
     if count != 1:
         raise SystemExit(f"expected exactly one {state} initializer, found {count}")
