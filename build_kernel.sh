@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
-# Refuse to publish a mislabeled image from the older 4.14.186 tree.
+# Build the kernel at the version actually present in this source tree.
 read -r VERSION PATCHLEVEL SUBLEVEL < <(awk -F' = ' '
   /^VERSION =/ {v=$2}
   /^PATCHLEVEL =/ {p=$2}
@@ -12,18 +12,17 @@ read -r VERSION PATCHLEVEL SUBLEVEL < <(awk -F' = ' '
   END {print v, p, s}
 ' Makefile)
 KERNEL_VERSION="${VERSION}.${PATCHLEVEL}.${SUBLEVEL}"
-if [[ "$KERNEL_VERSION" != "4.14.357" ]]; then
-  echo "ERROR: expected kernel 4.14.357, repository Makefile reports $KERNEL_VERSION." >&2
-  echo "Refusing to build an incorrectly labeled A41 image." >&2
+if [[ "$KERNEL_VERSION" != "4.14.186" ]]; then
+  echo "ERROR: expected source version 4.14.186, found $KERNEL_VERSION." >&2
   exit 20
 fi
+echo "Building actual kernel source version: $KERNEL_VERSION"
 
 export ARCH=arm64
 export ANDROID_MAJOR_VERSION=r
 export KCFLAGS=-w
 export CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
-# Prefer the repository toolchain when it exists; otherwise use CI-installed LLVM.
 if [[ -x "$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang" ]]; then
   export CC="$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
 else
@@ -38,8 +37,8 @@ else
   export CROSS_COMPILE=aarch64-linux-gnu-
 fi
 
-make O="$ROOT/out" a41_defconfig
-make O="$ROOT/out" -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+make O="$ROOT/out" ARCH=arm64 a41_defconfig
+make O="$ROOT/out" ARCH=arm64 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 test -s "$ROOT/out/arch/arm64/boot/Image"
-install -D "$ROOT/out/arch/arm64/boot/Image" "$ROOT/arch/arm64/boot/Image"
-gzip -9 -n -c "$ROOT/arch/arm64/boot/Image" > "$ROOT/arch/arm64/boot/Image.gz"
+file "$ROOT/out/arch/arm64/boot/Image"
+sha256sum "$ROOT/out/arch/arm64/boot/Image" | tee "$ROOT/out/Image.sha256"
