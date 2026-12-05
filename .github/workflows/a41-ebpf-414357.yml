@@ -197,14 +197,22 @@ jobs:
               r"\n\s*xdp->prog_attached = !!xdp->prog_id;",
               "")
 
-          # CDC NCM's reset flag is an existing driver-private flag in this tree;
-          # ensure the translation unit sees its definition from the matching header.
+          # The patch series may replace the matching legacy header. Keep the
+          # driver-local flag value from the original A41 4.14 definition.
           p = Path("drivers/net/usb/cdc_ncm.c")
           s = p.read_text()
           if '#include <linux/usb/cdc_ncm.h>' not in s:
               raise SystemExit("cdc_ncm.c expected linux/usb/cdc_ncm.h include is absent")
-          if 'CDC_NCM_FLAG_RESET_NTB16' not in Path("include/linux/usb/cdc_ncm.h").read_text():
-              raise SystemExit("CDC NCM reset flag definition missing from header")
+          if 'CDC_NCM_FLAG_RESET_NTB16' not in s:
+              raise SystemExit("CDC NCM reset flag use missing from driver")
+          guard = ("#ifndef CDC_NCM_FLAG_RESET_NTB16\\n"
+                   "#define CDC_NCM_FLAG_RESET_NTB16 0x08\\n"
+                   "#endif\\n")
+          if not Path("include/linux/usb/cdc_ncm.h").read_text().count("CDC_NCM_FLAG_RESET_NTB16"):
+              marker = "#include <linux/usb/cdc_ncm.h>\\n"
+              if marker not in s:
+                  raise SystemExit("CDC NCM include insertion point missing")
+              s = s.replace(marker, marker + guard, 1)
           p.write_text(s)
 
           # atomic_set() returns void; preserve function's success/error contract.
