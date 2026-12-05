@@ -87,6 +87,25 @@ VENDOR_HEADERS
 
 # A41 base MUIC header is restored above; the donor duplicate enum is discarded.
 
+# The ELTS cpuhotplug backport wires RNG callbacks that do not exist in
+# Samsung's retained 4.14 random.c. Keep the legacy RNG implementation and
+# omit only these optional CPU-hotplug refresh hooks.
+python3 - <<'PY'
+from pathlib import Path
+import re
+p = Path("kernel/cpu.c")
+src = p.read_text()
+for state in ("CPUHP_RANDOM_PREPARE", "CPUHP_AP_RANDOM_ONLINE"):
+    pattern = rf"^[ \\t]*\\[{state}\\][ \\t]*=[ \\t]*\\{{.*?^[ \\t]*\\}},[ \\t]*\\n"
+    src, count = re.subn(pattern, "", src, count=1, flags=re.M | re.S)
+    if count != 1:
+        raise SystemExit(f"expected exactly one {state} initializer, found {count}")
+if "random_prepare_cpu" in src or "random_online_cpu" in src:
+    raise SystemExit("unresolved ELTS random CPU-hotplug callback remains")
+p.write_text(src)
+print("A41 legacy RNG compatibility: removed unsupported optional CPU-hotplug callbacks")
+PY
+
 # Reconcile ALSA with the vmalloc API after the imported LTS series.
 # PAGE_KERNEL is the default protection in the two-argument 4.14.357 API.
 python3 - <<'PY'
