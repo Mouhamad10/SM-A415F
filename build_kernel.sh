@@ -30,6 +30,12 @@ export HOSTCC=gcc
 export KCFLAGS=-w
 export CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
+CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
+TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
+mkdir -p "$TOOLCHAIN_DIR"
+ln -sf "$CROSS_BIN/aarch64-linux-gnu-as" "$TOOLCHAIN_DIR/as"
+ln -sf "$CROSS_BIN/aarch64-linux-gnu-elfedit" "$TOOLCHAIN_DIR/aarch64-linux-gnu-elfedit"
+
 # Force Clang's external assembler to use AArch64 GNU as, not host /usr/bin/as.
 CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
 TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
@@ -41,6 +47,7 @@ echo "Kernel: $KERNEL_VERSION"
 echo "Compiler: $(clang-14 --version | head -n1)"
 echo "Assembler: $(aarch64-linux-gnu-as --version | head -n1)"
 echo "Linker: $(aarch64-linux-gnu-ld --version | head -n1)"
+echo "Clang external assembler prefix: $TOOLCHAIN_DIR"
 
 make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= a41_defconfig
 scripts/config --file out/.config --disable CC_STACKPROTECTOR_STRONG
