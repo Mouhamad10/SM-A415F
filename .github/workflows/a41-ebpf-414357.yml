@@ -65,8 +65,8 @@ jobs:
           set -euo pipefail
           README=tools/lib/bpf/README.rst
           if [[ -f "$README" ]]; then
-            sed -i -e '/^<<<<<<< /d' -e '/^=======$/d' -e '/^>>>>>>> /d' "$README"
-            if grep -nE '^(<<<<<<< |=======|>>>>>>> )' "$README"; then
+            sed -i -e '/^<<<<<<< /d' -e '/^>>>>>>> /d' "$README"
+            if grep -nE '^(<<<<<<< |>>>>>>> )' "$README"; then
               echo "Unresolved conflict markers remain in $README" >&2
               exit 1
             fi
