@@ -55,6 +55,22 @@ make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc
 # Disable only STRONG; retain the regular stack protector if supported by the selected compiler.
 "$ROOT/scripts/config" --file "$ROOT/out/.config" --disable CC_STACKPROTECTOR_STRONG
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= olddefconfig
+
+# Restore the Samsung DEFEX public header if the imported LTS patch series dropped it.
+BASE_COMMIT="$(git rev-parse HEAD~8)"
+if [[ ! -s "$ROOT/include/linux/defex.h" ]]; then
+  git show "$BASE_COMMIT:include/linux/defex.h" > "$ROOT/include/linux/defex.h"
+fi
+
+# This tree stores struct mount::mnt as a pointer when KDP namespace support is enabled.
+# Fix only the legacy embedded-member spelling in that configuration.
+if grep -Eq '^CONFIG_(KDP_NS|RUSTUH_KDP_NS)=ymake O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+test -s "$ROOT/out/arch/arm64/boot/Image"
+file "$ROOT/out/arch/arm64/boot/Image"
+sha256sum "$ROOT/out/arch/arm64/boot/Image" | tee "$ROOT/out/Image.sha256"
+ "$ROOT/out/.config"; then
+  sed -i 's/child->mnt\.mnt_flags/child->mnt->mnt_flags/g' "$ROOT/fs/namespace.c"
+fi
 make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 test -s "$ROOT/out/arch/arm64/boot/Image"
 file "$ROOT/out/arch/arm64/boot/Image"
