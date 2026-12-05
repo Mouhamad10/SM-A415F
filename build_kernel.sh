@@ -48,8 +48,11 @@ scripts/config --file out/.config --enable BATTERY_SAMSUNG
 make O=out ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC="$HOSTCC" LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= olddefconfig
 grep -qx 'CONFIG_BATTERY_SAMSUNG=y' out/.config || { echo "CONFIG_BATTERY_SAMSUNG must be enabled for A41 S2MU106 vendor properties" >&2; exit 24; }
 
-# Restore vendor headers removed by the imported LTS patch series.
+# Restore vendor headers removed or overwritten by the imported LTS series.
 BASE_COMMIT="$(git rev-parse HEAD~8)"
+# power_supply.h carries Samsung-specific LSI property ranges used by the
+# A41 S2MU106 power-meter driver; keep the exact device-vendor API.
+git show "$BASE_COMMIT:include/linux/power_supply.h" > include/linux/power_supply.h
 for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h; do
   if [[ ! -s "$header" ]]; then
     mkdir -p "$(dirname "$header")"
