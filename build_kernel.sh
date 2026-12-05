@@ -80,6 +80,7 @@ include/linux/vibrator/sec_vibrator.h
 include/linux/vibrator/slsi/s2mu106/s2mu106_vibrator.h
 include/sound/samsung/sec_audio_sysfs.h
 include/trace/events/mtk_bt.h
+include/trace/events/random.h
 VENDOR_HEADERS
 
 # A41 base MUIC header is restored above; the donor duplicate enum is discarded.
