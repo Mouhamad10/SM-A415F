@@ -59,6 +59,39 @@ jobs:
           git log --oneline -8 | tee applied-commits.txt
           test "$(git log -8 --format=%s | wc -l)" -eq 8
 
+      - name: Restore Samsung DEFEX header and adapt KDP mount layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=$(git rev-parse HEAD~8)
+          # The upstream LTS core patch removes this Samsung vendor API header;
+          # the DEFEX LSM is retained, so restore the exact A41 base header.
+          if [[ ! -s include/linux/defex.h ]]; then
+            git show "$BASE:include/linux/defex.h" > include/linux/defex.h
+          fi
+          test -s include/linux/defex.h
+          # Samsung's KDP_NS layout changes struct mount::mnt from an embedded
+          # vfsmount to a pointer. Normalize child mount flag access for both layouts.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("fs/namespace.c")
+          s = p.read_text()
+          old = "child->mnt.mnt_flags"
+          if old in s:
+              s = s.replace(old, "MOUNT_FLAGS(child)")
+          if "#define MOUNT_FLAGS(mnt)" not in s:
+              anchor = '#include "internal.h"\\n'
+              if anchor not in s:
+                  raise SystemExit("cannot locate fs/namespace.c include anchor")
+              macro = (anchor + "\\n#if defined(CONFIG_KDP_NS) || defined(CONFIG_RUSTUH_KDP_NS)\\n"
+                       "#define MOUNT_FLAGS(mnt) ((mnt)->mnt->mnt_flags)\\n#else\\n"
+                       "#define MOUNT_FLAGS(mnt) ((mnt)->mnt.mnt_flags)\\n#endif\\n")
+              s = s.replace(anchor, macro, 1)
+          p.write_text(s)
+          PY
+          grep -q 'MOUNT_FLAGS(child)' fs/namespace.c
+          echo "Samsung DEFEX and KDP_NS compatibility adjustments applied."
+
       - name: Normalize leftover conflict markers in BPF documentation
         shell: bash
         run: |
