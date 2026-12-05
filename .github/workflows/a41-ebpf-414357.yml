@@ -150,26 +150,26 @@ jobs:
 
           # Use the cgroup API rather than accessing struct cgroup internals.
           sub("drivers/misc/mediatek/blocktag/blocktag.c",
-              r"return\\s+grp->id\\s*;", "return cgroup_id(grp);")
+              r"return\s+grp->id\s*;", "return cgroup_id(grp);")
 
           # netdevice.h owns pcpu_lstats in this merged tree; remove the duplicate.
           sub("drivers/net/loopback.c",
-              r"struct pcpu_lstats\\s*\\{.*?\\};\\s*(?=/\\*)", "",
+              r"struct pcpu_lstats\s*\{.*?\};\s*(?=/\*)", "",
               flags=re.S)
 
           # Public kernfs wrapper avoids passing the internal lockdep key.
           sub("drivers/misc/mediatek/base/power/spm/common/mtk_idle_fs/mtk_lp_kernfs.c",
-              r"kn\\s*=\\s*__kernfs_create_file\\(parent,\\s*name,\\s*"
-              r"mode\\s*&\\s*0755,\\s*4096,\\s*ops,\\s*"
-              r"\\(void\\s*\\*\\)attr,\\s*NULL,\\s*NULL\\s*\\);",
+              r"kn\s*=\s*__kernfs_create_file\(parent,\s*name,\s*"
+              r"mode\s*&\s*0755,\s*4096,\s*ops,\s*"
+              r"\(void\s*\*\)attr,\s*NULL,\s*NULL\s*\);",
               "kn = kernfs_create_file(parent, name, mode & 0755, "
               "4096, ops, (void *)attr);", flags=re.S)
 
           # The merged perf API accepts value, enabled and running pointers.
           p = Path("drivers/misc/mediatek/base/power/ppm_v3/src/mtk_ppm_cpi.c")
           s = p.read_text()
-          s2, n = re.subn(r"perf_event_read_local\\((event|i_event),\\s*(&(?:per_cpu\\([^;]+?\\)|new))\\s*\\)",
-                          r"perf_event_read_local(\\1, \\2, NULL, NULL)", s)
+          s2, n = re.subn(r"perf_event_read_local\((event|i_event),\s*(&(?:per_cpu\([^;]+?\)|new))\s*\)",
+                          r"perf_event_read_local(\1, \2, NULL, NULL)", s)
           if n != 5:
               raise SystemExit(f"mtk_ppm_cpi.c: expected 5 perf reads, got {n}")
           p.write_text(s2)
