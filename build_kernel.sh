@@ -27,7 +27,7 @@ if [[ -x "$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang" ]]; then
   export CC="$ROOT/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
 else
   command -v clang-14 >/dev/null 2>&1 || { echo "clang-14 is required" >&2; exit 21; }
-  export CC=clang-14
+  export CC="clang-14 -fintegrated-as"
 fi
 
 if [[ -x "$ROOT/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-androidkernel-gcc" ]]; then
