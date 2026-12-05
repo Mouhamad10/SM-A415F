@@ -65,8 +65,30 @@ for header in include/linux/defex.h; do
   test -s "$header"
 done
 
-# The Samsung property enum is restored from the A41 base header above;
-# do not duplicate its enumerator in the S2MU106-private property enum.
+# MUIC and S2MU106 headers can both declare the same Samsung LSI enum.
+# Give the shared enum a single-definition guard without changing its values.
+python3 - <<'PY'
+from pathlib import Path
+import re
+guard = "SAMSUNG_POWER_SUPPLY_LSI_PROPERTY_DEFINED"
+for name in ("include/linux/mfd/slsi/s2mu106/s2mu106.h",
+             "include/linux/muic/common/muic.h"):
+    p = Path(name)
+    if not p.exists():
+        continue
+    src = p.read_text()
+    if "enum power_supply_lsi_property" not in src or guard in src:
+        continue
+    pattern = r"enum\\s+power_supply_lsi_property\\s*\\{.*?\\n\\};"
+    def wrap(m):
+        return ("#ifndef " + guard + "\\n#define " + guard + "\\n" +
+                m.group(0) + "\\n#endif /* " + guard + " */")
+    src, count = re.subn(pattern, wrap, src, count=1, flags=re.S)
+    if count != 1:
+        raise SystemExit(f"could not guard LSI enum in {name}")
+    p.write_text(src)
+    print(f"guarded shared LSI enum in {name}")
+PY
 
 # Reconcile ALSA with the vmalloc API after the imported LTS series.
 # PAGE_KERNEL is the default protection in the two-argument 4.14.357 API.
