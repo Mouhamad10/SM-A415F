@@ -205,11 +205,11 @@ jobs:
               raise SystemExit("cdc_ncm.c expected linux/usb/cdc_ncm.h include is absent")
           if 'CDC_NCM_FLAG_RESET_NTB16' not in s:
               raise SystemExit("CDC NCM reset flag use missing from driver")
-          guard = ("#ifndef CDC_NCM_FLAG_RESET_NTB16\\n"
-                   "#define CDC_NCM_FLAG_RESET_NTB16 0x08\\n"
-                   "#endif\\n")
+          guard = ("#ifndef CDC_NCM_FLAG_RESET_NTB16\n"
+                   "#define CDC_NCM_FLAG_RESET_NTB16 0x08\n"
+                   "#endif\n")
           if not Path("include/linux/usb/cdc_ncm.h").read_text().count("CDC_NCM_FLAG_RESET_NTB16"):
-              marker = "#include <linux/usb/cdc_ncm.h>\\n"
+              marker = "#include <linux/usb/cdc_ncm.h>\n"
               if marker not in s:
                   raise SystemExit("CDC NCM include insertion point missing")
               s = s.replace(marker, marker + guard, 1)
