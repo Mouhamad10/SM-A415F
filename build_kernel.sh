@@ -96,7 +96,7 @@ needle = "#include <linux/cryptohash.h>"
 if needle not in src:
     raise SystemExit("A41 random.c lost linux/cryptohash.h include")
 fallback = chr(10).join(["#ifndef SHA_WORKSPACE_WORDS", "#define SHA_WORKSPACE_WORDS 16", "#endif"])
-if "SHA_WORKSPACE_WORDS" not in src:
+if "#define SHA_WORKSPACE_WORDS" not in src:
     src = src.replace(needle, needle + chr(10) + fallback, 1)
 p.write_text(src)
 PY
