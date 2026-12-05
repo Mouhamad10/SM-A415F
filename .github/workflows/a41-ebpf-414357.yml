@@ -170,8 +170,8 @@ jobs:
           s = p.read_text()
           s2, n = re.subn(r"perf_event_read_local\((event|i_event),\s*(&(?:per_cpu\([^;]+?\)|new))\s*\)",
                           r"perf_event_read_local(\1, \2, NULL, NULL)", s)
-          if n != 5:
-              raise SystemExit(f"mtk_ppm_cpi.c: expected 5 perf reads, got {n}")
+          if n != 6:
+              raise SystemExit(f"mtk_ppm_cpi.c: expected 6 perf reads, got {n}")
           p.write_text(s2)
           PY
           git diff --check
