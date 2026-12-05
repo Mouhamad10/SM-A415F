@@ -40,13 +40,23 @@ else
   export LD=aarch64-linux-gnu-ld
   export AS=aarch64-linux-gnu-as
 fi
-echo "Target compiler: $CC; cross linker: $LD; cross assembler: $AS"
-make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" a41_defconfig
+
+# Linux 4.14 Kbuild forces Clang's external assembler. Point Clang at the
+# AArch64 GNU assembler rather than the host /usr/bin/as.
+CROSS_BIN="$(dirname "$(command -v aarch64-linux-gnu-as)")"
+TOOLCHAIN_DIR="$ROOT/out/aarch64-binutils"
+mkdir -p "$TOOLCHAIN_DIR"
+ln -sf "$CROSS_BIN/aarch64-linux-gnu-as" "$TOOLCHAIN_DIR/as"
+ln -sf "$CROSS_BIN/aarch64-linux-gnu-elfedit" "$TOOLCHAIN_DIR/aarch64-linux-gnu-elfedit"
+export PATH="$TOOLCHAIN_DIR:$PATH"
+
+echo "Target compiler: $CC; cross linker: $LD; cross assembler: $AS; Clang prefix: $TOOLCHAIN_DIR"
+make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= a41_defconfig
 # The legacy 4.14 Kbuild compiler probe rejects the strong stack protector with this CI Clang.
 # Disable only STRONG; retain the regular stack protector if supported by the selected compiler.
 "$ROOT/scripts/config" --file "$ROOT/out/.config" --disable CC_STACKPROTECTOR_STRONG
-make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" olddefconfig
-make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= olddefconfig
+make O="$ROOT/out" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE" HOSTCC=gcc LD="$LD" AS="$AS" GCC_TOOLCHAIN_DIR="$TOOLCHAIN_DIR/" GCC_TOOLCHAIN= V=1 -j"$(nproc)" KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 test -s "$ROOT/out/arch/arm64/boot/Image"
 file "$ROOT/out/arch/arm64/boot/Image"
 sha256sum "$ROOT/out/arch/arm64/boot/Image" | tee "$ROOT/out/Image.sha256"
