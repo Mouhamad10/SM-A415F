@@ -80,13 +80,14 @@ jobs:
           if old in s:
               s = s.replace(old, "MOUNT_FLAGS(child)")
           if "#define MOUNT_FLAGS(mnt)" not in s:
-              anchor = '#include "internal.h"\\n'
+              anchor = '#include "internal.h"'
               if anchor not in s:
                   raise SystemExit("cannot locate fs/namespace.c include anchor")
-              macro = (anchor + "\\n#if defined(CONFIG_KDP_NS) || defined(CONFIG_RUSTUH_KDP_NS)\\n"
+              pos = s.index(anchor) + len(anchor)
+              macro = ("\\n\\n#if defined(CONFIG_KDP_NS) || defined(CONFIG_RUSTUH_KDP_NS)\\n"
                        "#define MOUNT_FLAGS(mnt) ((mnt)->mnt->mnt_flags)\\n#else\\n"
                        "#define MOUNT_FLAGS(mnt) ((mnt)->mnt.mnt_flags)\\n#endif\\n")
-              s = s.replace(anchor, macro, 1)
+              s = s[:pos] + macro + s[pos:]
           p.write_text(s)
           PY
           grep -q 'MOUNT_FLAGS(child)' fs/namespace.c
