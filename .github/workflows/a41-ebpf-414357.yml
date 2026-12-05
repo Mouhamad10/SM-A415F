@@ -67,7 +67,7 @@ jobs:
           # Keep A41 4.14 random API paired with its implementation; generic LTS edits must not change only this header.
           git show "$BASE:include/linux/random.h" > include/linux/random.h
           grep -q "struct random_ready_callback {" include/linux/random.h
-          grep -q "add_device_randomness(const void *, unsigned int)" include/linux/random.h
+          grep -Fq "add_device_randomness(const void *, unsigned int)" include/linux/random.h
           # Restore Samsung's vendor property enum/API after generic LTS edits.
           git show "$BASE:include/linux/power_supply.h" > include/linux/power_supply.h
           for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h include/linux/muic/slsi/s2mu106/s2mu106-muic.h include/linux/usb/typec/slsi/s2mu106/usbpd-s2mu106.h; do
