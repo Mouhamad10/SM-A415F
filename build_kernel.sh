@@ -48,6 +48,32 @@ for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h; do
   fi
 done
 
+# Reconcile ALSA with the vmalloc API after the imported LTS series.
+# Newer kernels removed the explicit pgprot argument; PAGE_KERNEL is default.
+python3 - <<'PY'
+from pathlib import Path
+import re
+vh = Path("include/linux/vmalloc.h").read_text()
+pcm = Path("sound/core/pcm_memory.c")
+src = pcm.read_text()
+decl = re.search(r"extern\s+void\s*\*__vmalloc\s*\(([^;]+)\);", vh, re.S)
+if not decl:
+    raise SystemExit("cannot determine __vmalloc declaration")
+args = [x.strip() for x in decl.group(1).replace("\n", " ").split(",")]
+old = "runtime->dma_area = __vmalloc(size, gfp_flags, PAGE_KERNEL);"
+new = "runtime->dma_area = __vmalloc(size, gfp_flags);"
+if len(args) == 2 and old in src:
+    src = src.replace(old, new, 1)
+    pcm.write_text(src)
+elif len(args) == 3 and old in src:
+    pass
+elif len(args) == 2 and new in src:
+    pass
+else:
+    raise SystemExit(f"unexpected __vmalloc API/call mismatch: declaration has {len(args)} args")
+print(f"ALSA __vmalloc compatibility verified: declaration has {len(args)} args")
+PY
+
 # Keep the vendor mount layout conditional; only rewrite the member access
 # when this configuration uses the pointer-based KDP_NS representation.
 if grep -Eq '^CONFIG_(KDP_NS|RUSTUH_KDP_NS)=y' out/.config; then
