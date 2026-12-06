@@ -306,9 +306,7 @@ enum power_supply_lsi_property {
 	POWER_SUPPLY_LSI_PROP_CO_ENABLE,
 	POWER_SUPPLY_LSI_PROP_RR_ENABLE,
 	POWER_SUPPLY_LSI_PROP_PM_FACTORY,
-#if IS_MODULE(CONFIG_MFD_S2MU106) || defined(CONFIG_BATTERY_GKI)
 	POWER_SUPPLY_LSI_PROP_MAX,
-#endif
 };
 
 extern int s2mu106_irq_init(struct s2mu106_dev *s2mu106);
