@@ -70,7 +70,7 @@ jobs:
           grep -Fq "add_device_randomness(const void *, unsigned int)" include/linux/random.h
           # Restore Samsung's vendor property enum/API after generic LTS edits.
           git show "$BASE:include/linux/power_supply.h" > include/linux/power_supply.h
-          for header in include/linux/defex.h include/linux/mfd/slsi/s2mu106/s2mu106.h include/linux/muic/slsi/s2mu106/s2mu106-muic.h include/linux/usb/typec/slsi/s2mu106/usbpd-s2mu106.h include/linux/hall/hall_ic_notifier.h; do
+          for header in include/linux/defex.h include/linux/regulator/pmic_class.h include/linux/mfd/slsi/s2mu106/s2mu106.h include/linux/muic/slsi/s2mu106/s2mu106-muic.h include/linux/usb/typec/slsi/s2mu106/usbpd-s2mu106.h include/linux/hall/hall_ic_notifier.h; do
             if [[ ! -s "$header" ]]; then
               mkdir -p "$(dirname "$header")"
               git show "$BASE:$header" > "$header"
@@ -216,9 +216,21 @@ jobs:
           p.write_text(s)
 
           # atomic_set() returns void; preserve function's success/error contract.
-          sub("drivers/misc/mediatek/eccci/hif/ccci_hif_cldma.h",
-              r"return atomic_set\((&md_ctrl->wakeup_src), value\);",
-              r"atomic_set(\1, value);\n\t\treturn 0;")
+          p = Path("drivers/misc/mediatek/eccci/hif/ccci_hif_cldma.h")
+          s = p.read_text()
+          old = """\tif (md_ctrl)
+          \t\treturn atomic_set(&md_ctrl->wakeup_src, value);
+          \telse
+          \t\treturn -1;"""
+          new = """\tif (md_ctrl) {
+          \t\tatomic_set(&md_ctrl->wakeup_src, value);
+          \t\treturn 0;
+          \t} else {
+          \t\treturn -1;
+          \t}"""
+          if old not in s:
+              raise SystemExit("CLDMA wakeup_src function did not match expected legacy control flow")
+          p.write_text(s.replace(old, new, 1))
 
           PY
           git diff --check
