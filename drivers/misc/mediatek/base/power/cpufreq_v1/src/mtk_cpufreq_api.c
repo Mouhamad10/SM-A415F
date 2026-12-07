@@ -211,10 +211,10 @@ void notify_cpu_volt_sampler(unsigned int cluster_id, unsigned int volt,
 	unsigned int mv = volt / 100;
 
 	if (g_pCpuVoltSampler_met)
-		g_pCpuVoltSampler_met(id, mv, up, event);
+		g_pCpuVoltSampler_met(cluster_id, mv, up, event);
 
 	if (g_pCpuVoltSampler_ocp)
-		g_pCpuVoltSampler_ocp(id, mv, up, event);
+		g_pCpuVoltSampler_ocp(cluster_id, mv, up, event);
 }
 
 /* cpu voltage sampler */
