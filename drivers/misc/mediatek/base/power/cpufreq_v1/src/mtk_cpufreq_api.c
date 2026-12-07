@@ -165,9 +165,10 @@ int is_in_suspend(void)
 }
 EXPORT_SYMBOL(is_in_suspend);
 
-int mt_cpufreq_update_volt(enum mt_cpu_dvfs_id id, unsigned int *volt_tbl,
+int mt_cpufreq_update_volt(unsigned int cluster_id, unsigned int *volt_tbl,
 	int nr_volt_tbl)
 {
+	enum mt_cpu_dvfs_id id = (enum mt_cpu_dvfs_id)cluster_id;
 	struct mt_cpu_dvfs *p = id_to_cpu_dvfs(id);
 
 	FUNC_ENTER(FUNC_LV_API);
@@ -204,7 +205,7 @@ EXPORT_SYMBOL(mt_cpufreq_update_cci_mode);
 
 cpuVoltsampler_func g_pCpuVoltSampler_met;
 cpuVoltsampler_func g_pCpuVoltSampler_ocp;
-void notify_cpu_volt_sampler(enum mt_cpu_dvfs_id id, unsigned int volt,
+void notify_cpu_volt_sampler(unsigned int cluster_id, unsigned int volt,
 	int up, int event)
 {
 	unsigned int mv = volt / 100;
@@ -240,8 +241,9 @@ void mt_cpufreq_set_ptbl_registerCB(mt_cpufreq_set_ptbl_funcPTP pCB)
 EXPORT_SYMBOL(mt_cpufreq_set_ptbl_registerCB);
 
 
-unsigned int mt_cpufreq_get_cur_volt(enum mt_cpu_dvfs_id id)
+unsigned int mt_cpufreq_get_cur_volt(unsigned int cluster_id)
 {
+	enum mt_cpu_dvfs_id id = (enum mt_cpu_dvfs_id)cluster_id;
 #ifdef CPU_DVFS_NOT_READY
 	return 0;
 #else
@@ -308,8 +310,9 @@ unsigned int mt_cpufreq_get_cur_freq(unsigned int id)
 }
 EXPORT_SYMBOL(mt_cpufreq_get_cur_freq);
 
-unsigned int mt_cpufreq_get_cur_freq_idx(enum mt_cpu_dvfs_id id)
+unsigned int mt_cpufreq_get_cur_freq_idx(unsigned int cluster_id)
 {
+	enum mt_cpu_dvfs_id id = (enum mt_cpu_dvfs_id)cluster_id;
 #ifdef CPU_DVFS_NOT_READY
 	return 0;
 #else
@@ -355,8 +358,9 @@ unsigned int mt_cpufreq_get_cur_cci_freq_idx(void)
 EXPORT_SYMBOL(mt_cpufreq_get_cur_cci_freq_idx);
 
 
-unsigned int mt_cpufreq_get_freq_by_idx(enum mt_cpu_dvfs_id id, int idx)
+unsigned int mt_cpufreq_get_freq_by_idx(unsigned int cluster_id, int idx)
 {
+	enum mt_cpu_dvfs_id id = (enum mt_cpu_dvfs_id)cluster_id;
 #ifdef CPU_DVFS_NOT_READY
 	return 0;
 #else
@@ -403,8 +407,9 @@ unsigned int mt_cpufreq_get_cpu_freq(int cpu, int idx)
 EXPORT_SYMBOL(mt_cpufreq_get_cpu_freq);
 
 
-unsigned int mt_cpufreq_get_volt_by_idx(enum mt_cpu_dvfs_id id, int idx)
+unsigned int mt_cpufreq_get_volt_by_idx(unsigned int cluster_id, int idx)
 {
+	enum mt_cpu_dvfs_id id = (enum mt_cpu_dvfs_id)cluster_id;
 #ifdef CPU_DVFS_NOT_READY
 	return 0;
 #else
@@ -428,8 +433,9 @@ unsigned int mt_cpufreq_get_volt_by_idx(enum mt_cpu_dvfs_id id, int idx)
 }
 EXPORT_SYMBOL(mt_cpufreq_get_volt_by_idx);
 
-unsigned int mt_cpufreq_get_cur_phy_freq_no_lock(enum mt_cpu_dvfs_id id)
+unsigned int mt_cpufreq_get_cur_phy_freq_no_lock(unsigned int cluster_id)
 {
+	enum mt_cpu_dvfs_id id = (enum mt_cpu_dvfs_id)cluster_id;
 #ifdef CPU_DVFS_NOT_READY
 	return 0;
 #else
@@ -451,8 +457,9 @@ unsigned int mt_cpufreq_get_cur_phy_freq_no_lock(enum mt_cpu_dvfs_id id)
 }
 EXPORT_SYMBOL(mt_cpufreq_get_cur_phy_freq_no_lock);
 
-unsigned int mt_cpufreq_get_cur_phy_freq_idx_no_lock(enum mt_cpu_dvfs_id id)
+unsigned int mt_cpufreq_get_cur_phy_freq_idx_no_lock(unsigned int cluster_id)
 {
+	enum mt_cpu_dvfs_id id = (enum mt_cpu_dvfs_id)cluster_id;
 #ifdef CPU_DVFS_NOT_READY
 	return 0;
 #else
