@@ -27,6 +27,10 @@ sched_trace(sched_eas_energy_calc);
 sched_trace(sched_log);
 
 #endif
+
+/* Forward declaration for sched_dynamic_threshold tracepoint. */
+struct clb_stats;
+
 /*
  * MT: Tracepoint for system overutilized indicator
  */
